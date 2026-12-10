@@ -31,7 +31,7 @@ public:
 	int getValue() const;
 
 	// Return a string giving details of the object
-	string print() const;
+	virtual string print() const = 0;
 
 	// Use this object on the given player
 	void use(Player& player);
@@ -39,6 +39,10 @@ public:
 	// Add any member functions if needed
 
 	// Add any protected/private member variables if needed
+protected:
+	string name_;
+	int value_;
+
 
 // Overloaded output stream redirection operator, printing the object to
 // the output stream
@@ -57,6 +61,9 @@ public:
 	~Food();
 
 	// Add any member functions if needed
+	string print() const override;
+	
+	void use(Player& player);
 
 	// Add any protected/private member variables if needed
 
@@ -71,6 +78,7 @@ public:
 	~Weapon();
 
 	// Add any member functions if needed
+	string print() const override;
 
 	// Add any protected/private member variables if needed
 
@@ -85,6 +93,7 @@ public:
 	~Armour();
 
 	// Add any member functions if needed
+	string print() const override;
 
 	// Add any protected/private member variables if needed
 
@@ -115,7 +124,7 @@ public:
 	int getMaxHealth() const;
 
 	// Return a string giving details of a player
-	string print() const;
+	virtual string print() const = 0;
 
 	// Return a string listing all objects this player owns
 	string getInventory() const;
@@ -134,6 +143,12 @@ public:
 
 	// Add any protected or private member variables
 
+protected:
+    string name_;
+    int maxHealth_;
+    int health_;
+
+
 // Overloaded stream redirection operator, printing the player to
 // the given output stream
 friend std::ostream& operator<<(std::ostream& os, const Player& p);
@@ -145,7 +160,7 @@ friend std::ostream& operator<<(std::ostream& os, const Player& p);
 class Fighter : public Player {
 public:
 	// Constructor
-	Fighter(const string& name, int maxHealth, int attackingPower);
+	Fighter(const string& name, int maxHealth, int attackingPower) ;
 
 	// Destructor
 	~Fighter();
@@ -157,15 +172,20 @@ public:
 	void attack(Player& other);
 
 	// Add any other functions if needed
+	string print() const override;
 
 	// Add any protected/private member variables if needed
+
+private:
+    int attackingPower_;
+    
 
 };
 
 class Healer : public Player {
 public:
 	// Constructor
-	Healer(const string& name, int maxHealth, int healingPower);
+	Healer(const string& name, int maxHealth, int healingPower) ;
 
 	// Destructor
 	~Healer();
@@ -177,8 +197,11 @@ public:
 	void heal(Player& other);
 
 	// Add any other functions if needed
+	string print() const override;
 
 	// Add any protected/private member variables if needed
+private:
+    int healingPower_;
 
 };
 
