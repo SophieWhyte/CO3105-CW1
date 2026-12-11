@@ -1,4 +1,7 @@
 #include "GameEntities.h"
+#include <algorithm>
+#include <vector>
+using namespace std;
 
 // -------------------- Object class ----------------------
 
@@ -48,6 +51,8 @@ std::ostream& operator<<(std::ostream& os, const Object& o) {
 	//return os; // dummy
 }
 
+bool Object::consume() {return false;}
+
 // ------------------- Food class ----------------------
 
 Food::Food(const string& name, int value) {
@@ -75,9 +80,21 @@ string Food::print() const {
 
 void Food::use(Player& player) {
     
+    int playerHealth = player.getHealth();
+    int healing = playerHealth + getValue();
+    if (healing > player.getMaxHealth()){
+        player.setHealth(player.getMaxHealth());
+    }
+    else{
+        player.setHealth(healing);
+    }
+    
+    
     
     
 }
+
+bool Food::consume() {return true;}
 
 // ------------------- Weapon class ----------------------
 
@@ -100,6 +117,13 @@ string Weapon::print() const {
     
     return output;
 };
+
+void Weapon::use(Player& player) {
+    
+    player.setWeapon(this);
+
+}
+
 
 
 // ------------------- Armour class ----------------------
@@ -124,6 +148,10 @@ string Armour::print() const {
     return output;
 };
 
+void Armour::use(Player& player) {
+    player.setArmour(this);
+}
+
 
 // ------------------- Player class ----------------------
 
@@ -131,6 +159,7 @@ Player::Player(const string& name, int maxHealth) {
 	// IMPLEMENT ME
 	name_ = name;
 	maxHealth_ = maxHealth;
+	health_ = maxHealth;
 
 }
 
@@ -148,7 +177,11 @@ string Player::getName() const {
 int Player::getHealth() const {
 	// IMPLEMENT ME
 
-	return health_;; // dummy;
+	return health_; // dummy;
+}
+
+void Player::setHealth(int health) {
+    health_ = health;
 }
 
 int Player::getMaxHealth() const {
@@ -157,11 +190,28 @@ int Player::getMaxHealth() const {
 	return maxHealth_; // dummy;
 }
 
+void Player::setMaxHealth(int health) {
+    maxHealth_ = health;
+}
+
 string Player::getInventory() const {
 	// IMPLEMENT ME
+	string output;
+	
+	for (auto& obj : inventory_){
+	    if (!output.empty()){
+	        output += "\n";
+	    }
+	    output += obj->print();
+	    
+	    
+	}
 
-	return ""; // dummy
+	return output; // dummy
 }
+
+
+
 
 string Player::print() const {
 	// IMPLEMENT ME
@@ -171,24 +221,73 @@ string Player::print() const {
 
 std::ostream& operator<<(std::ostream& os, const Player& p) {
 	// IMPLEMENT ME
-
-	return os; // dummy
+    
+    return os << p.print();
+    
+	//return os; // dummy
 }
 
 void Player::pickup(unique_ptr<Object> p) {
 	// IMPLEMENT ME
+	
+	inventory_.push_back(std::move(p));
+	std::sort(inventory_.begin(), inventory_.end(), 
+	[] (const unique_ptr<Object>& objA, const unique_ptr<Object>& objB) -> bool{
+	    return (objA->name_ < objB->name_);
+	});
 
 }
 
 bool Player::use(const string& name, Player& player) {
 	// IMPLEMENT ME
+	
+	//call the object.use() function on the object in the players inventory.
+	
+	//get the players inventory
+	//search the inv for the food. possibly matching the address of unique_ptr?
+	//call object.use(player)
+	
+	
+	auto it = find_if(inventory_.begin(),inventory_.end(), 
+	[&name] (const unique_ptr<Object>& objToUse) {
+	    return objToUse->getName() == name;
+	} );
+	
+	if (it != inventory_.end()){
+	    (*it)->use(player);
+	    if ((*it)->consume()){
+	      player.inventory_.erase(it);  
+	    }
+	    
+	    return true;
+	    
+	}
 
+	
+	    
+	
+	
+	
+	
 	return false; // dummy
 }
 
 bool Player::use(const string& name) {
 	// This one is done for you
 	return use(name, *this); // call the 2-paramater version above
+}
+
+
+void Player::setWeapon(Weapon *weapon){
+    
+    weaponInUse_ = weapon;
+    
+}
+
+void Player::setArmour(Armour *armour){
+    
+    armourInUse_ = armour;
+    
 }
 
 // ------------------- Fighter class ----------------------
@@ -217,13 +316,41 @@ int Fighter::getAttackingPower() const {
 
 void Fighter::attack(Player& other) {
 	// IMPLEMENT ME
+	int otherHealth = other.getHealth();
+	string otherName = other.getName();
+	
+	if (otherHealth == 0){
+	    throw std::logic_error("Stop! Stop! " + otherName +" is already dead.");
+	    return;
+	}
+	if (health_ == 0){
+	    throw std::logic_error("Your player, "+ name_ +" is dead");
+	    return;
+	}
+	
+	int damage = otherHealth - attackingPower_;
+	if (damage < 0){
+	    other.setHealth(0);
+	}
+	else{
+	    other.setHealth(damage);
+	}
 
 }
 string Fighter::print() const {
 	// IMPLEMENT ME
 	string output = "Name: " + name_ + "\nType: Fighter \nHealth: ";
 	output += std::to_string(health_) +"/" + std::to_string(maxHealth_);
-	output += "\nWeapon in use: none \nArmour in use: none";
+	if(weaponInUse_ == nullptr){
+	    output +=  "\nWeapon in use: none";
+	} else{
+	    output +=  "\nWeapon in use: " + weaponInUse_->getName();
+	}
+	if(armourInUse_ == nullptr){
+	    output +=  "\nArmour in use: none";
+	} else{
+	    output +=  "\nArmour in use: " + armourInUse_->getName();
+	}
 
 	return output; // dummy
 }
@@ -252,6 +379,14 @@ int Healer::getHealingPower() const {
 
 void Healer::heal(Player& other) {
 	// IMPLEMENT ME
+	int otherHealth = other.getHealth();
+	int healing = otherHealth + healingPower_;
+	if (healing > other.getMaxHealth()){
+	    other.setHealth(other.getMaxHealth());
+	}
+	else{
+	    other.setHealth(healing);
+	}
 
 }
 string Healer::print() const {
@@ -259,7 +394,11 @@ string Healer::print() const {
 	
 	string output = "Name: " + name_ + "\nType: Healer \nHealth: ";
 	output += std::to_string(health_) +"/" + std::to_string(maxHealth_);
-	output += "\nArmour in use: none";
+	if(armourInUse_ == nullptr){
+	    output +=  "\nArmour in use: none";
+	} else{
+	    output +=  "\nArmour in use: " + armourInUse_->getName();
+	}
 
 	return output; // dummy
 }

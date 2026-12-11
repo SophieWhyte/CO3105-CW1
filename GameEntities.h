@@ -4,8 +4,10 @@
 #include <iostream>
 #include <string>
 #include <memory>
+#include <vector>
 using std::string;
 using std::unique_ptr;
+using namespace std;
 
 class Player; // forward declaration so that Object can refer to Player
 
@@ -34,7 +36,10 @@ public:
 	virtual string print() const = 0;
 
 	// Use this object on the given player
-	void use(Player& player);
+	virtual void use(Player& player);
+	
+	virtual bool consume();
+	
 
 	// Add any member functions if needed
 
@@ -42,6 +47,7 @@ public:
 protected:
 	string name_;
 	int value_;
+	
 
 
 // Overloaded output stream redirection operator, printing the object to
@@ -49,6 +55,8 @@ protected:
 friend std::ostream& operator<<(std::ostream& os, const Object& o);
 
 // You can also "friend" other classes
+
+friend class Player;
 
 };
 
@@ -63,9 +71,12 @@ public:
 	// Add any member functions if needed
 	string print() const override;
 	
-	void use(Player& player);
+	void use(Player& player) override;
+	
+	bool consume() override;
 
 	// Add any protected/private member variables if needed
+
 
 };
 
@@ -79,6 +90,9 @@ public:
 
 	// Add any member functions if needed
 	string print() const override;
+	
+	void use(Player& player) override;
+	
 
 	// Add any protected/private member variables if needed
 
@@ -94,6 +108,9 @@ public:
 
 	// Add any member functions if needed
 	string print() const override;
+	
+	void use(Player& player) override;
+
 
 	// Add any protected/private member variables if needed
 
@@ -119,9 +136,13 @@ public:
 
 	// Return the current health of the player
 	int getHealth() const;
+	
+	void setHealth(int health);
 
 	// Return the max health of the player
 	int getMaxHealth() const;
+	
+	void setMaxHealth(int health);
 
 	// Return a string giving details of a player
 	virtual string print() const = 0;
@@ -140,13 +161,21 @@ public:
 	bool use(const string& name);
 
 	// Add any member functions if needed
-
+	
+	void setWeapon(Weapon *weapon);
+	void setArmour(Armour *armour);
+	
 	// Add any protected or private member variables
 
 protected:
     string name_;
-    int maxHealth_;
     int health_;
+    int maxHealth_;
+
+    Weapon *weaponInUse_ = nullptr;
+    Armour *armourInUse_ = nullptr;
+    
+    vector<unique_ptr<Object>> inventory_;
 
 
 // Overloaded stream redirection operator, printing the player to
