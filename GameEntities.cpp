@@ -11,48 +11,25 @@ Object::Object(const string& name, int value) {
 	if (value <= 0) {
 		throw std::invalid_argument("Object value must be positive.");
 	}
-	
 	name_ = name;
 	value_ = value;
 
 }
 
 Object::~Object() {
-	// IMPLEMENT ME
-
+	// unique_ptr handles the inventory
 }
 
 string Object::getName() const {
-	// IMPLEMENT ME
 	return name_;
-
-	//return ""; // dummy
 }
 
 int Object::getValue() const {
-	// IMPLEMENT ME
 	return value_;
-
-	//return -1; // dummy
-}
-
-string Object::print() const {
-	// IMPLEMENT ME
-
-	return ""; // dummy
-}
-
-void Object::use(Player& player) {
-	// IMPLEMENT ME
-
 }
 
 std::ostream& operator<<(std::ostream& os, const Object& o) {
-	// IMPLEMENT ME
-	
 	  return os << o.print();
-
-	//return os; // dummy
 }
 
 bool Object::consume() {return false;}
@@ -62,34 +39,18 @@ bool Object::consume() {return false;}
 Food::Food(const string& name, int value) : Object(name, value) {}
 
 Food::~Food() {
-	// IMPLEMENT ME
-
+	// unique_ptr handles the inventory
 }
 
 string Food::print() const {
-    
-    
     std::string strVal = std::to_string(value_);
-    
     std::string output = name_ + ", type: Food, value: " + strVal;
     
     return output;
 };
 
 void Food::use(Player& player) {
-    
-    int playerHealth = player.getHealth();
-    int healing = playerHealth + getValue();
-    if (healing > player.getMaxHealth()){
-        player.setHealth(player.getMaxHealth());
-    }
-    else{
-        player.setHealth(healing);
-    }
-    
-    
-    
-    
+    player.setHealth(player.getHealth() + getValue());
 }
 
 bool Food::consume() {return true;}
@@ -99,20 +60,17 @@ bool Food::consume() {return true;}
 Weapon::Weapon(const string& name, int value) : Object(name, value){}
 
 Weapon::~Weapon() {
-	// IMPLEMENT ME
-
+	// unique_ptr handles the inventory
 }
 
 string Weapon::print() const {
     std::string strVal = std::to_string(value_);
-    
     std::string output = name_ + ", type: Weapon, value: " + strVal;
     
     return output;
 };
 
 void Weapon::use(Player& player) {
-    
     player.setWeapon(this);
 
 }
@@ -124,13 +82,11 @@ void Weapon::use(Player& player) {
 Armour::Armour(const string& name, int value) : Object(name, value) {}
 
 Armour::~Armour() {
-	// IMPLEMENT ME
-
+	// unique_ptr handles the inventory
 }
 
 string Armour::print() const {
     std::string strVal = std::to_string(value_);
-    
     std::string output = name_ + ", type: Armour, value: " + strVal;
     
     return output;
@@ -151,7 +107,10 @@ const Weapon* Player::getWeapon() const {
 // ------------------- Player class ----------------------
 
 Player::Player(const string& name, int maxHealth) {
-	// IMPLEMENT ME
+	if (maxHealth <= 0) {
+		throw std::invalid_argument("Max health must be positive");
+	}
+	
 	name_ = name;
 	maxHealth_ = maxHealth;
 	health_ = maxHealth;
@@ -159,67 +118,56 @@ Player::Player(const string& name, int maxHealth) {
 }
 
 Player::~Player() {
-	// IMPLEMENT ME
+	// unique_ptr handles the inventory
 
 }
 
 string Player::getName() const {
-	// IMPLEMENT ME
-
-	return name_; // dummy
+	return name_;
 }
 
 int Player::getHealth() const {
-	// IMPLEMENT ME
-
-	return health_; // dummy;
+	return health_;
 }
 
 void Player::setHealth(int health) {
-    health_ = health;
+    if (health < 0) {
+	health = 0;
+	}
+	if (health > maxHealth_) {
+		health = maxHealth_;
+	}
+	health_ = health;
 }
 
 int Player::getMaxHealth() const {
-	// IMPLEMENT ME
-
-	return maxHealth_; // dummy;
+	return maxHealth_;
 }
 
-void Player::setMaxHealth(int health) {
-    maxHealth_ = health;
+void Player::setMaxHealth(int maxHealth) {
+	if (maxHealth <= 0) {
+		throw std::invalid_argument("Max health must be positive");
+	}
+    maxHealth_ = maxHealth;
+	if (health_ > maxHealth_) {
+		health_ = maxHealth_;
+	}
 }
 
 string Player::getInventory() const {
-	// IMPLEMENT ME
 	string output;
 	
 	for (auto& obj : inventory_){
 	    if (!output.empty()){
 	        output += "\n";
 	    }
-	    output += obj->print();
-	    
-	    
+	    output += obj->print();    
 	}
-
-	return output; // dummy
-}
-
-
-
-
-string Player::print() const {
-	// IMPLEMENT ME
-
-	return ""; // dummy
+	return output;
 }
 
 std::ostream& operator<<(std::ostream& os, const Player& p) {
-	// IMPLEMENT ME
-    
     return os << p.print();
-    
-	//return os; // dummy
 }
 
 bool Player::isAlive() const {
@@ -235,7 +183,7 @@ void Player::pickup(unique_ptr<Object> p) {
 	inventory_.push_back(std::move(p));
 	std::sort(inventory_.begin(), inventory_.end(), 
 	[] (const unique_ptr<Object>& objA, const unique_ptr<Object>& objB) -> bool{
-	    return (objA->name_ < objB->name_);
+	    return (objA->getName() < objB->getName());
 	});
 
 }
@@ -262,7 +210,7 @@ bool Player::use(const string& name, Player& player) {
 	if (it != inventory_.end()){
 	    (*it)->use(player);
 	    if ((*it)->consume()){
-	      player.inventory_.erase(it);  
+	      inventory_.erase(it);  
 	    }
 	    return true;
 	}
@@ -276,41 +224,30 @@ bool Player::use(const string& name) {
 
 
 void Player::setWeapon(Weapon *weapon){
-    
     weaponInUse_ = weapon;
     
 }
 
 void Player::setArmour(Armour *armour){
-    
     armourInUse_ = armour;
-    
 }
 
 // ------------------- Fighter class ----------------------
 
-Fighter::Fighter(const string& name, int maxHealth, int attackingPower) {
-	name_ = name;
-	if (maxHealth <= 0){
-	    throw std::invalid_argument("Max health must be positive");
-	}
+Fighter::Fighter(const string& name, int maxHealth, int attackingPower): Player(name, maxHealth) {
 	if (attackingPower <= 0){
 	    throw std::invalid_argument("Attacking power must be positive");
 	}
-	maxHealth_ = maxHealth;
-	health_ = maxHealth;
+
     attackingPower_ = attackingPower;
 }
 
 Fighter::~Fighter() {
-	// IMPLEMENT ME
-
+	// unique_ptr handles the inventory
 }
 
 int Fighter::getAttackingPower() const {
-	// IMPLEMENT ME
-
-	return attackingPower_; // dummy
+	return attackingPower_;
 }
 
 void Fighter::attack(Player& other) {
@@ -326,22 +263,18 @@ void Fighter::attack(Player& other) {
 	if (weaponInUse_ != nullptr) {
 		damage += weaponInUse_->getValue();
 	}
-
+	if (other.getArmour() != nullptr) {
+    damage -= other.getArmour()->getValue();
+	}
 	if (damage < 0){
 	    damage = 0;
 	}
 	
-	int newHealth = other.getHealth() - damage;
-	if (newHealth < 0) {
-		other.setHealth(0);
-	}
-	else {
-		other.setHealth(newHealth);
-	}
+	// setHealth stops this going below 0
+	other.setHealth(other.getHealth() - damage);
 
 }
 string Fighter::print() const {
-	// IMPLEMENT ME
 	string output = "Name: " + name_ + "\nType: Fighter \nHealth: ";
 	output += std::to_string(health_) +"/" + std::to_string(maxHealth_);
 	if(weaponInUse_ == nullptr){
@@ -349,41 +282,32 @@ string Fighter::print() const {
 	} else{
 	    output +=  "\nWeapon in use: " + weaponInUse_->getName();
 	}
+
 	if(armourInUse_ == nullptr){
 	    output +=  "\nArmour in use: none";
 	} else{
 	    output +=  "\nArmour in use: " + armourInUse_->getName();
 	}
 
-	return output; // dummy
+	return output;
 }
 
 // ------------------- Healer class ----------------------
 
-Healer::Healer(const string& name, int maxHealth, int healingPower) {
-	name_ = name;
-
-	if (maxHealth <= 0){
-	    throw std::invalid_argument("Max health must be positive");
+Healer::Healer(const string& name, int maxHealth, int healingPower): Player(name, maxHealth) {
+	if (healingPower <= 0) {
+		throw std::invalid_argument("Healing power must be positive");
 	}
-	if (healingPower <= 0){
-	    throw std::invalid_argument("Healing power must be positive");
-	}
-	maxHealth_ = maxHealth;
-	health_ = maxHealth;
 	healingPower_ = healingPower;
-
 }
 
 Healer::~Healer() {
-	// IMPLEMENT ME
+	//unique_ptr handles the inventory
 
 }
 
 int Healer::getHealingPower() const {
-	// IMPLEMENT ME
-
-	return healingPower_; // dummy
+	return healingPower_;
 }
 
 void Healer::heal(Player& other) {
@@ -395,19 +319,11 @@ void Healer::heal(Player& other) {
 	if (!other.isAlive()) {
 		throw std::logic_error(other.getName() + " is already dead and cannot be healed.");
 	}
-	int otherHealth = other.getHealth();
-	int healing = otherHealth + healingPower_;
-	if (healing > other.getMaxHealth()){
-	    other.setHealth(other.getMaxHealth());
-	}
-	else{
-	    other.setHealth(healing);
-	}
+	// setHealth caps this at max health
+	other.setHealth(other.getHealth() + healingPower_);
 
 }
 string Healer::print() const {
-	// IMPLEMENT ME
-	
 	string output = "Name: " + name_ + "\nType: Healer \nHealth: ";
 	output += std::to_string(health_) +"/" + std::to_string(maxHealth_);
 	if(armourInUse_ == nullptr){
@@ -416,5 +332,5 @@ string Healer::print() const {
 	    output +=  "\nArmour in use: " + armourInUse_->getName();
 	}
 
-	return output; // dummy
+	return output;
 }

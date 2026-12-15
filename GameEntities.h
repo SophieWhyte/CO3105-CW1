@@ -16,15 +16,11 @@ class Player; // forward declaration so that Object can refer to Player
 class Object {
 public:
 
-	// Default constructor, just to make this release version compilable.
-	// If your implementation is correct this should be removed
-	Object(){};
-
 	// Constructor, specifying the name and the value of an object
 	Object(const string& name, int value);
 
-	// Destructor
-	~Object();
+	// Destructor find
+	virtual ~Object();
 
 	// Return the name of the object
 	string getName() const;
@@ -36,7 +32,7 @@ public:
 	virtual string print() const = 0;
 
 	// Use this object on the given player
-	virtual void use(Player& player);
+	virtual void use(Player& player) = 0;
 	
 	virtual bool consume();
 	
@@ -55,8 +51,7 @@ protected:
 friend std::ostream& operator<<(std::ostream& os, const Object& o);
 
 // You can also "friend" other classes
-
-friend class Player;
+// friend class Player;
 
 };
 
@@ -120,16 +115,11 @@ public:
 
 class Player {
 public:
-
-	// Default constructor, just to make this release version compilable.
-	// If your implementation is correct this should be removed
-	Player(){};
-
 	// Constructor, specifying the name and max health of the player
 	Player(const string& name, int maxHealth);
 
 	// Destructor
-	~Player();
+	virtual ~Player();
 
 	// Return the name of the player
 	string getName() const;
@@ -142,7 +132,7 @@ public:
 	// Return the max health of the player
 	int getMaxHealth() const;
 	
-	void setMaxHealth(int health);
+	void setMaxHealth(int maxHealth);
 
 	// Return a string giving details of a player
 	virtual string print() const = 0;
