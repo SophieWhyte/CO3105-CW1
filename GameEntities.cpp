@@ -7,7 +7,10 @@ using namespace std;
 // -------------------- Object class ----------------------
 
 Object::Object(const string& name, int value) {
-	// IMPLEMENT ME
+	// An object must have a positive value
+	if (value <= 0) {
+		throw std::invalid_argument("Object value must be positive.");
+	}
 	
 	name_ = name;
 	value_ = value;
@@ -56,13 +59,7 @@ bool Object::consume() {return false;}
 
 // ------------------- Food class ----------------------
 
-Food::Food(const string& name, int value) {
-    
-    name_ = name;
-    value_ = value;
-	// IMPLEMENT ME
-
-}
+Food::Food(const string& name, int value) : Object(name, value) {}
 
 Food::~Food() {
 	// IMPLEMENT ME
@@ -99,12 +96,7 @@ bool Food::consume() {return true;}
 
 // ------------------- Weapon class ----------------------
 
-Weapon::Weapon(const string& name, int value) {
-	// IMPLEMENT ME
-	name_ = name;
-    value_ = value;
-
-}
+Weapon::Weapon(const string& name, int value) : Object(name, value){}
 
 Weapon::~Weapon() {
 	// IMPLEMENT ME
@@ -129,12 +121,7 @@ void Weapon::use(Player& player) {
 
 // ------------------- Armour class ----------------------
 
-Armour::Armour(const string& name, int value) {
-	// IMPLEMENT ME
-	name_ = name;
-    value_ = value;
-
-}
+Armour::Armour(const string& name, int value) : Object(name, value) {}
 
 Armour::~Armour() {
 	// IMPLEMENT ME
@@ -296,10 +283,12 @@ void Player::setArmour(Armour *armour){
 // ------------------- Fighter class ----------------------
 
 Fighter::Fighter(const string& name, int maxHealth, int attackingPower) {
-	// IMPLEMENT ME
 	name_ = name;
 	if (maxHealth <= 0){
 	    throw std::invalid_argument("Max health must be positive");
+	}
+	if (attackingPower <= 0){
+	    throw std::invalid_argument("Attacking power must be positive");
 	}
 	maxHealth_ = maxHealth;
 	health_ = maxHealth;
@@ -361,8 +350,14 @@ string Fighter::print() const {
 // ------------------- Healer class ----------------------
 
 Healer::Healer(const string& name, int maxHealth, int healingPower) {
-	// IMPLEMENT ME
 	name_ = name;
+
+	if (maxHealth <= 0){
+	    throw std::invalid_argument("Max health must be positive");
+	}
+	if (healingPower <= 0){
+	    throw std::invalid_argument("Healing power must be positive");
+	}
 	maxHealth_ = maxHealth;
 	health_ = maxHealth;
 	healingPower_ = healingPower;
@@ -381,7 +376,14 @@ int Healer::getHealingPower() const {
 }
 
 void Healer::heal(Player& other) {
-	// IMPLEMENT ME
+	// healer must be alive
+	if (!isAlive()) {
+		throw std::logic_error(name_ + " is dead and cannot heal.");
+	}
+	// cannot ressurect dead players
+	if (!other.isAlive()) {
+		throw std::logic_error(other.getName() + " is already dead and cannot be healed.");
+	}
 	int otherHealth = other.getHealth();
 	int healing = otherHealth + healingPower_;
 	if (healing > other.getMaxHealth()){
