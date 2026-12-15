@@ -150,6 +150,9 @@ public:
 	// Return a string listing all objects this player owns
 	string getInventory() const;
 
+	// Return true if the player's health is above zero
+	bool isAlive() const;
+
 	// Add the object pointed to by the unique pointer to the
 	// inventory of objects this player carries.
 	// As this is a unique pointer, it has to be "moved" into this

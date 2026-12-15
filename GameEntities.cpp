@@ -1,6 +1,7 @@
 #include "GameEntities.h"
 #include <algorithm>
 #include <vector>
+#include <stdexcept>
 using namespace std;
 
 // -------------------- Object class ----------------------
@@ -227,9 +228,16 @@ std::ostream& operator<<(std::ostream& os, const Player& p) {
 	//return os; // dummy
 }
 
+bool Player::isAlive() const {
+	return health_ > 0;
+}
+
 void Player::pickup(unique_ptr<Object> p) {
-	// IMPLEMENT ME
-	
+	// Prevents dead players from picking anything up
+	if (!isAlive()) {
+		throw std::logic_error(name_ + " is dead and cannot pick up items.");
+	}
+
 	inventory_.push_back(std::move(p));
 	std::sort(inventory_.begin(), inventory_.end(), 
 	[] (const unique_ptr<Object>& objA, const unique_ptr<Object>& objB) -> bool{
@@ -246,29 +254,24 @@ bool Player::use(const string& name, Player& player) {
 	//get the players inventory
 	//search the inv for the food. possibly matching the address of unique_ptr?
 	//call object.use(player)
-	
+
+	if (!isAlive()) {
+		throw std::logic_error(name_ + " is dead and cannot use items.");
+	}
 	
 	auto it = find_if(inventory_.begin(),inventory_.end(), 
-	[&name] (const unique_ptr<Object>& objToUse) {
-	    return objToUse->getName() == name;
-	} );
+		[&name] (const unique_ptr<Object>& objToUse) {
+	    	return objToUse->getName() == name;
+		} 
+	);
 	
 	if (it != inventory_.end()){
 	    (*it)->use(player);
 	    if ((*it)->consume()){
 	      player.inventory_.erase(it);  
 	    }
-	    
 	    return true;
-	    
 	}
-
-	
-	    
-	
-	
-	
-	
 	return false; // dummy
 }
 
