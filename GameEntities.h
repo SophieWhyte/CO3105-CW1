@@ -159,16 +159,18 @@ public:
 	// function using std::move().
 	void pickup(unique_ptr<Object> obj);
 
-	// Use the object with the given name
+
 	bool use(const string& name, Player& player);
 	bool use(const string& name);
 
-	// Add any member functions if needed
 	
 	void setWeapon(Weapon *weapon);
 	void setArmour(Armour *armour);
+
+	// Return the armour currently in use by this player, or nullptr if none
+	const Armour* getArmour() const;
+	const Weapon* getWeapon() const;
 	
-	// Add any protected or private member variables
 
 protected:
     string name_;

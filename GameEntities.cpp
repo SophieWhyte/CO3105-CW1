@@ -140,6 +140,13 @@ void Armour::use(Player& player) {
     player.setArmour(this);
 }
 
+const Armour* Player::getArmour() const {
+	return armourInUse_;
+}
+
+const Weapon* Player::getWeapon() const {
+	return weaponInUse_;
+}
 
 // ------------------- Player class ----------------------
 
@@ -307,25 +314,29 @@ int Fighter::getAttackingPower() const {
 }
 
 void Fighter::attack(Player& other) {
-	// IMPLEMENT ME
-	int otherHealth = other.getHealth();
-	string otherName = other.getName();
-	
-	if (otherHealth == 0){
-	    throw std::logic_error("Stop! Stop! " + otherName +" is already dead.");
-	    return;
+		
+	if (!other.isAlive()) {
+		throw std::logic_error("Stop! Stop! " + other.getName() + " is already dead.");
 	}
-	if (health_ == 0){
+	if (!isAlive()) {
 	    throw std::logic_error("Your player, "+ name_ +" is dead");
-	    return;
 	}
 	
-	int damage = otherHealth - attackingPower_;
-	if (damage < 0){
-	    other.setHealth(0);
+	int damage = attackingPower_;
+	if (weaponInUse_ != nullptr) {
+		damage += weaponInUse_->getValue();
 	}
-	else{
-	    other.setHealth(damage);
+
+	if (damage < 0){
+	    damage = 0;
+	}
+	
+	int newHealth = other.getHealth() - damage;
+	if (newHealth < 0) {
+		other.setHealth(0);
+	}
+	else {
+		other.setHealth(newHealth);
 	}
 
 }

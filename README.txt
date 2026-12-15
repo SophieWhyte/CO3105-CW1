@@ -1,3 +1,34 @@
+Alien Game
+
+Premise:
+Your team are on a space ship.
+The game works in waves. Each being an invading ship of aliens.
+Between attacks you meet with wandering traders that will sell you supplies.
+Play until the rescue ship arrives.
+
+Game Loop
+SHOP -> BATTLE -> REWARD -> REPEAT
+the final wave is a boss that you defeat -> the rescue ship comes and saves you
+if your health hits 0 -> you lose
+
+Fighter:
+Playable characters (Your team) - Stranded crew member
+Enemies (Aliens, Boss) - They get stronger each wave
+
+Healer:
+Healer (Medbot) - One of your team mates
+
+Consumables and Tools:
+During shop rounds user can buy with currency and choose who gets it.
+Food:
+Ration pack, nutriet gel, stim shot
+
+Weapon:
+Laser pistol, plasma rifle, ion cannon
+
+Armour:
+Space suit, energy shielf, exo-suit
+
 This is a deliberately rubbish "game". It works as follows.
 
 There are two human gamers. Each of them control one player, of Fighter
