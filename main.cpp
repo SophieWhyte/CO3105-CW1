@@ -49,42 +49,6 @@ public:
 
 };
 
-void displayStatus(Player& p) {
-
-	cout << p << endl;
-	cout << "Inventory:" << endl;
-	string s = p.getInventory();
-	if (s == "") cout << "none" << endl;
-	else cout << s << endl;
-
-}
-
-void askAndUseItem(Player& p) {
-
-	string inv = p.getInventory();
-
-	// only ask if inventory not empty
-	if (inv == "") return;
-
-	cout << "You have the following items:" << endl;
-	cout << inv << endl;
-
-	cout << "Do you want to use an item? [y/n]" << endl;
-	string s;
-	getline(cin, s);
-	if (s == "y") {
-		cout << "Which item?" << endl;
-		getline(cin, s);
-
-		if (p.use(s)) {
-			cout << "Item used, updated player status:" << endl;
-			displayStatus(p);
-		}
-		else cout << "You don't have such an item." << endl;
-		pause();
-	}
-}
-
 // the user's playable team
 vector<unique_ptr<Player>> makeTeam() {
 	vector<unique_ptr<Player>> team;
@@ -223,9 +187,7 @@ void showInstructions() {
 	pause();
 }
 
-void showHelp() {
-	showInstructions();
-}
+
 
 // ------------------ battle wave ------------------------
 

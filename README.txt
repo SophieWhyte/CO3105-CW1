@@ -1,4 +1,4 @@
-Alien Game
+Alien Game - Survive Space!
 
 Premise:
 Your team are on a space ship.
@@ -9,7 +9,7 @@ Play until the rescue ship arrives.
 Game Loop
 SHOP -> BATTLE -> REWARD -> REPEAT
 the final wave is a boss that you defeat -> the rescue ship comes and saves you
-if your health hits 0 -> you lose
+You lose when Nova and Rex are both dead, even if Medbot is alive
 
 Fighter:
 Playable characters (Your team) - Stranded crew member
@@ -18,48 +18,31 @@ Enemies (Aliens, Boss) - They get stronger each wave
 Healer:
 Healer (Medbot) - One of your team mates
 
-Consumables and Tools:
-During shop rounds user can buy with currency and choose who gets it.
-Food:
-Ration pack, nutriet gel, stim shot
+Shop:
+You earn gold for each wave you clear: 20 for wave 1, 40 for wave 2, and
+so on. A trader visits after waves 1 to 4 with 4 random items, and at
+least one of them is always food.
+ 
+Food      Heals someone straight away. Anyone can eat it.
+Weapons   Add damage. Nova and Rex only.
+Armour    Blocks damage. Anyone can wear it.
+ 
+Weapons and armour are equipped as soon as you buy them, and replace
+whatever that person was using before.
+ 
+Rarer items are stronger, but cost more and show up less often:
+  Common 50%, Rare 30%, Epic 15%, Legendary 5%
 
-Weapon:
-Laser pistol, plasma rifle, ion cannon
+To Do:
 
-Armour:
-Space suit, energy shielf, exo-suit
+- Compare the whole project to the mark scheme and the brief
+    Check the brief allows extra fields on Object (we added rarity and
+    price)
+- Make the aliens tougher. I won wave 1+2 very easily
 
-This is a deliberately rubbish "game". It works as follows.
 
-There are two human gamers. Each of them control one player, of Fighter
-class. Their names are hardcoded "alice" and "bob", and they have some
-randomly generated max health and attack power.
+to maybe build:
+better rewards ie aliens drop loot, using the same rarity odds as the shop
+ASCII art
+atm you can override your gear with worse gear should we keep that?
 
-They take turn to carry out some actions. In each turn, before anything 
-else happens, they have some probability of encountering a "doctor",
-a NPC (non-player character) of Healer class who (for no reason at all)
-offers to heal them.
-
-Next, they have some probability of picking up some objects. Items 
-picked up by someone will not be available to any players' subsequent 
-visits.
-
-Then, the gamer is then prompted if they want to use any objects they have 
-in their inventory. They can "use" at most one object each round. The 
-exact behaviour depends on the implementation in GameEntities.cpp, which 
-is not shown to you. You DO NOT need to mimic the same behaviour 
-(seriously, please don't mimic it). Among other things, it has weird 
-behaviour such as asking you if you want to use some weapon or armour 
-that you are already using.
-
-Then, an attack will happen, and the opponent's health is deducted based 
-on some formula that takes into account the attacker's power, their 
-weapon in use and the defender's armour(s) in use. Again this part depends
-on the implementation in GameEntities.cpp and is not shown to you.
-You DO NOT need to mimic the formula.
-
-When one of the player's health reaches 0, the other player wins and 
-the game ends.
-
-As you see, it doesn't involve any skill at all, it's just luck.
-Please write something more interesting...

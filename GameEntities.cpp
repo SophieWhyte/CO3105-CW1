@@ -203,8 +203,6 @@ void Player::pickup(unique_ptr<Object> p) {
 }
 
 bool Player::use(const string& name, Player& player) {
-	// IMPLEMENT ME
-	
 	//call the object.use() function on the object in the players inventory.
 	
 	//get the players inventory
@@ -228,7 +226,7 @@ bool Player::use(const string& name, Player& player) {
 	    }
 	    return true;
 	}
-	return false; // dummy
+	return false;
 }
 
 bool Player::use(const string& name) {
