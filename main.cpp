@@ -289,6 +289,20 @@ void doHeal(Healer& healer, Player& target) {
 		<< target.getHealth() - before << " health." << endl;
 }
 
+// The living member who has lost the most health, or nullptr if nobody is hurt
+Player* findMostHurt(const vector<unique_ptr<Player>>& group) {
+	Player* mostHurt = nullptr;
+	int mostLost = 0;
+	for (const auto& member : group) {
+		int lost = member->getMaxHealth() - member->getHealth();
+		if (member->isAlive() && lost > mostLost) {
+			mostLost = lost;
+			mostHurt = member.get();
+		}
+	}
+	return mostHurt;
+}
+
 // Each living team member gets one action, chosen by the user
 void teamTurn(vector<unique_ptr<Player>>& team, vector<unique_ptr<Player>>& aliens) {
 	for (const auto& member : team) {
@@ -297,6 +311,16 @@ void teamTurn(vector<unique_ptr<Player>>& team, vector<unique_ptr<Player>>& alie
 
 		Fighter* fighter = dynamic_cast<Fighter*>(member.get());
 		Healer* healer = dynamic_cast<Healer*>(member.get());
+		
+		// nobody to heal, so skip the healer's turn
+		if (healer != nullptr && findMostHurt(team) == nullptr) {
+			cout << CLS;
+			displayGroup("Your Team", team);
+			displayGroup("Aliens", aliens);
+			cout << "Nobody's hurt, so " << healer->getName() << " takes a break." << endl;
+			pause();
+			continue;
+		}
 
 		// redraws the screen until they pick someone
 		Player* target = nullptr;
@@ -312,6 +336,13 @@ void teamTurn(vector<unique_ptr<Player>>& team, vector<unique_ptr<Player>>& alie
 			else {
 				cout << healer->getName() << ": who do you want to heal?" << endl;
 				target = chooseTarget(team);
+
+				// don't waste the turn on someone at full health
+				if (target != nullptr && target->getHealth() == target->getMaxHealth()) {
+					cout << target->getName() << " is already at full health!" << endl;
+					pause();
+					target = nullptr;
+				}
 			}
 		}
 
@@ -330,19 +361,6 @@ Player* pickRandom(const vector<unique_ptr<Player>>& group) {
 	return living[rand() % living.size()];
 }
 
-// The living member who has lost the most health, or nullptr if nobody is hurt
-Player* findMostHurt(const vector<unique_ptr<Player>>& group) {
-	Player* mostHurt = nullptr;
-	int mostLost = 0;
-	for (const auto& member : group) {
-		int lost = member->getMaxHealth() - member->getHealth();
-		if (member->isAlive() && lost > mostLost) {
-			mostLost = lost;
-			mostHurt = member.get();
-		}
-	}
-	return mostHurt;
-}
 
 // Each living alien gets one action, chosen by the computer
 void alienTurn(vector<unique_ptr<Player>>& aliens, vector<unique_ptr<Player>>& team) {
@@ -380,6 +398,17 @@ bool battle(vector<unique_ptr<Player>>& team, vector<unique_ptr<Player>>& aliens
 	}
 }
 
+// ------------------ shop intervals ------------------------
+
+void openShop(int gold) {
+	cout << CLS;
+	cout << "--- WANDERING SPACE TRADER ---" << endl << endl;
+	cout << "A trader's ship docks alongside yours." << endl;
+	cout << "\"Need any supplies?\"" << endl << endl;
+	cout << "Gold: " << gold << endl << endl;
+	pause();
+}
+
 int main() {
 	srand(time(0));
 
@@ -405,7 +434,7 @@ int main() {
 			<< " gold. Total: " << gold << endl;
 		pause();
 
-		// the shop goes here
+		if (wave < 5) openShop(gold);
 	}
 
 	cout << CLS << "The rescue ship has arrived. YOU WIN!" << endl;
