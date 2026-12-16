@@ -1,12 +1,13 @@
 #include <iostream>
 #include <vector>
 #include <memory>
+#include <iomanip>
 #include <cstdlib>
 #include <time.h>
 #include "GameEntities.h"
 using namespace std;
 
-#define CLS "\033[2J\033[H"
+#define CLS "\033[2J\033[3J\033[H"
 
 void pause() {
 	cout << "Press enter to continue..." << endl;
@@ -118,7 +119,7 @@ vector<unique_ptr<Player>> makeWave(int wave) {
 		aliens.push_back(make_unique<Healer>("Slime Medic", 45, 10));
 	}
 	else {
-		aliens.push_back(make_unique<Fighter>("Hive Queen", 200, 24));
+		aliens.push_back(make_unique<Fighter>("Alien Queen", 200, 24));
 		aliens.push_back(make_unique<Healer>("Royal Medic", 60, 12));
 	}
 
@@ -129,11 +130,101 @@ vector<unique_ptr<Player>> makeWave(int wave) {
 void displayGroup(const string& title, const vector<unique_ptr<Player>>& group) {
 	cout << "--- " << title << " ---" << endl;
 	for (const auto& member : group) {
-		cout << member->getName() << "  " << member->getHealth() << "/" << member->getMaxHealth();
-		if (!member->isAlive()) cout << "  (dead)";
+		cout << left << setw(13) << member->getName();
+
+		if (!member->isAlive()) {
+			cout << "DEAD" << endl;
+			continue;
+		}
+
+		string health = to_string(member->getHealth()) + "/" + to_string(member->getMaxHealth());
+		cout << "HP " << setw(9) << health;
+
+		Fighter* fighter = dynamic_cast<Fighter*>(member.get());
+		Healer* healer = dynamic_cast<Healer*>(member.get());
+
+		if (fighter != nullptr) {
+			int damage = fighter->getAttackingPower();
+			const Weapon* weapon = fighter->getWeapon();
+			if (weapon != nullptr) damage += weapon->getValue();
+
+			cout << "Damage " << damage;
+			if (weapon != nullptr) {
+				cout << " (" << weapon->getName() << " +" << weapon->getValue() << ")";
+			}
+		}
+		else if (healer != nullptr) {
+			cout << "Heals " << healer->getHealingPower();
+		}
+
+		const Armour* armour = member->getArmour();
+		if (armour != nullptr) {
+			cout << "  Blocks " << armour->getValue() << " (" << armour->getName() << ")";
+		}
 		cout << endl;
 	}
 	cout << endl;
+}
+
+// ------------------ intro screens ------------------------
+
+void showStory() {
+	cout << CLS;
+	cout << "==============================" << endl;
+	cout << "         SURVIVE SPACE!!" << endl;
+	cout << "==============================" << endl << endl;
+	cout << "Oh No!Your ship is stranded in space with a hole in the hull." << endl;
+	cout << "And it seems like you're not alone..." << endl << endl;
+	cout << "Alien ships are closing in, one after the other." << endl;
+	cout << "A rescue ship is on its way, but it won't be here for a while." << endl << endl;
+	cout << "Survive waves of alien attacks and you go home." << endl << endl;
+	pause();
+}
+
+void showInstructions() {
+	cout << CLS;
+	cout << "--- HOW TO PLAY ---" << endl << endl;
+
+	cout << "YOUR TEAM" << endl;
+	cout << "  Nova    Fighter. Hits hard." << endl;
+	cout << "  Rex     Fighter. Hits softer, but can take more damage." << endl;
+	cout << "  Medbot  Healer. Can't attack, but patches up the team." << endl << endl;
+
+	cout << "BATTLE" << endl;
+	cout << "  Everyone on your team gets one turn, then the aliens get theirs." << endl;
+	cout << "  Type a number to pick a target, then press enter." << endl;
+	cout << "  Watch out for alien medics. They heal the others." << endl << endl;
+
+	cout << "HOW TO WIN" << endl;
+	cout << "  Defeat all the alien Fighters to clear a wave." << endl;
+	cout << "  Beat the Alien Queen in wave 5 to be rescued." << endl;
+	cout << "  If Nova and Rex both die, it's GAME OVER!" << endl << endl;
+	pause();
+
+// page 2: how the mechanics work
+	cout << CLS;
+	cout << "--- HOW TO PLAY (2/2) ---" << endl << endl;
+
+	cout << "TURNS" << endl;
+	cout << "  Nova, Rex and Medbot each get one turn, in that order." << endl;
+	cout << "  Then every alien still alive gets one turn." << endl << endl;
+
+	cout << "ATTACKING" << endl;
+	cout << "  A hit takes the attacker's Damage off the target's HP." << endl;
+	cout << "  At 0 HP they're dead, and they stay dead." << endl << endl;
+
+	cout << "HEALING" << endl;
+	cout << "  Medbot gives back HP, but never above the target's max." << endl;
+	cout << "  HP carries over between waves, so heal before a wave ends." << endl << endl;
+
+	cout << "ALIENS" << endl;
+	cout << "  Alien Fighters attack someone on your team at random." << endl;
+	cout << "  Alien medics heal whichever alien is hurt the most." << endl << endl;
+	pause();
+}
+
+void showHelp() {
+	showInstructions();
 }
 
 // ------------------ battle wave ------------------------
@@ -147,11 +238,13 @@ bool canFight(const vector<unique_ptr<Player>>& group) {
 }
 
 // Keeps asking until the user types a number from 1 to max (max 9)
+// Returns 0 if they typed h for help
 int readNumber(int max) {
 	string s;
 	while (true) {
-		cout << "> ";
+		cout << " > ";
 		if (!getline(cin, s)) exit(0); // input closed
+		if (s == "h" || s == "H") return 0;
 		if (s.size() == 1 && s[0] >= '1' && s[0] <= '0' + max) {
 			return s[0] - '0';
 		}
@@ -160,7 +253,7 @@ int readNumber(int max) {
 }
 
 // Lists the living members of a group and lets the user pick one
-Player& chooseTarget(const vector<unique_ptr<Player>>& group) {
+Player* chooseTarget(const vector<unique_ptr<Player>>& group) {
 	vector<Player*> options;
 	for (const auto& member : group) {
 		if (member->isAlive()) {
@@ -169,8 +262,14 @@ Player& chooseTarget(const vector<unique_ptr<Player>>& group) {
 				<< member->getHealth() << "/" << member->getMaxHealth() << endl;
 		}
 	}
+	cout << "h. How to play" << endl << endl;
+
 	int choice = readNumber(options.size());
-	return *options[choice - 1];
+	if (choice == 0) {
+		showInstructions();
+		return nullptr;
+	}
+	return options[choice - 1];
 }
 
 void doAttack(Fighter& attacker, Player& target) {
@@ -196,21 +295,28 @@ void teamTurn(vector<unique_ptr<Player>>& team, vector<unique_ptr<Player>>& alie
 		if (!member->isAlive()) continue;
 		if (!canFight(aliens)) return; // already won
 
-		cout << CLS;
-		displayGroup("Your Team", team);
-		displayGroup("Aliens", aliens);
-
 		Fighter* fighter = dynamic_cast<Fighter*>(member.get());
 		Healer* healer = dynamic_cast<Healer*>(member.get());
 
-		if (fighter != nullptr) {
-			cout << fighter->getName() << ": who do you want to attack?" << endl;
-			doAttack(*fighter, chooseTarget(aliens));
+		// redraws the screen until they pick someone
+		Player* target = nullptr;
+		while (target == nullptr) {
+			cout << CLS;
+			displayGroup("Your Team", team);
+			displayGroup("Aliens", aliens);
+
+			if (fighter != nullptr) {
+				cout << fighter->getName() << ": who do you want to attack?" << endl;
+				target = chooseTarget(aliens);
+			}
+			else {
+				cout << healer->getName() << ": who do you want to heal?" << endl;
+				target = chooseTarget(team);
+			}
 		}
-		else if (healer != nullptr) {
-			cout << healer->getName() << ": who do you want to heal?" << endl;
-			doHeal(*healer, chooseTarget(team));
-		}
+
+		if (fighter != nullptr) doAttack(*fighter, *target);
+		else doHeal(*healer, *target);
 		pause();
 	}
 }
@@ -277,15 +383,31 @@ bool battle(vector<unique_ptr<Player>>& team, vector<unique_ptr<Player>>& aliens
 int main() {
 	srand(time(0));
 
+	showStory();
+	showInstructions();
+
 	vector<unique_ptr<Player>> team = makeTeam();
+	int gold = 0;
 
-	vector<unique_ptr<Player>> aliens = makeWave(1);
+	for (int wave = 1; wave <= 5; wave++) {
+		cout << CLS << "===== WAVE " << wave << " =====" << endl << endl;
+		pause();
 
-	if (battle(team, aliens)) {
-		cout << endl << "Wave cleared!" << endl;
+		vector<unique_ptr<Player>> aliens = makeWave(wave);
+		if (!battle(team, aliens)) {
+			cout << endl << "Your team has fallen... GAME OVER" << endl;
+			return 0;
+		}
+
+		int reward = wave * 20;
+		gold += reward;
+		cout << CLS << "Wave " << wave << " cleared! You earned " << reward
+			<< " gold. Total: " << gold << endl;
+		pause();
+
+		// the shop goes here
 	}
-	else {
-		cout << endl << "Your team has fallen..." << endl;
-	}
+
+	cout << CLS << "The rescue ship has arrived. YOU WIN!" << endl;
 	return 0;
 }
