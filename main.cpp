@@ -448,13 +448,22 @@ vector<unique_ptr<Object>> makeAllItems() {
 	return items;
 }
 
-// Says what an item does, e.g. "Heals 20"
+
+// Which shop section an item goes in: 0 = food, 1 = weapons, 2 = armour
+int itemSection(const Object& item) {
+	if (dynamic_cast<const Food*>(&item) != nullptr) return 0;
+	if (dynamic_cast<const Weapon*>(&item) != nullptr) return 1;
+	return 2;
+}
+
+// Says what an item does, e.g. "Heals 20 HP"
 string describeItem(const Object& item) {
 	string value = to_string(item.getValue());
+	int section = itemSection(item);
 
-	if (dynamic_cast<const Food*>(&item) != nullptr) return "Heals " + value;
-	if (dynamic_cast<const Weapon*>(&item) != nullptr) return "+" + value + " damage";
-	return "Blocks " + value;
+	if (section == 0) return "Heals " + value + " HP";
+	if (section == 1) return "+" + value + " damage";
+	return "Blocks " + value + " damage";
 }
 
 // Picks a rarity at random. Common is most likely, Legendary least
@@ -499,26 +508,96 @@ vector<unique_ptr<Object>> makeStock() {
 	while (stock.size() < 4) {
 		stock.push_back(takeItem(allItems, false));
 	}
-	return stock;
+
+	// group the items: food (0), then weapons (1), then armour (2)
+	vector<unique_ptr<Object>> grouped;
+	for (int section = 0; section <= 2; section++) {
+		for (auto& item : stock) {
+			// items already moved across are nullptr, so skip them
+			if (item != nullptr && itemSection(*item) == section) {
+				grouped.push_back(std::move(item));
+			}
+		}
+	}
+	return grouped;
 }
 
-void openShop(int gold) {
-	vector<unique_ptr<Object>> stock = makeStock();
+// Asks who should get an item. Only Fighters can have weapons and armour
+// Returns nullptr if the user cancels
+Player* chooseOwner(const vector<unique_ptr<Player>>& team, const Object& item) {
+	bool isFood = itemSection(item) == 0;
+	vector<Player*> options;
 
-	cout << CLS;
-	cout << "--- WANDERING SPACE TRADER ---" << endl << endl;
-	cout << "A trader's ship docks alongside yours." << endl;
-	cout << "\"Need any supplies?\"" << endl << endl;
-	cout << "Gold: " << gold << endl << endl;
-
-	for (const auto& item : stock) {
-		cout << left << setw(16) << item->getName()
-			<< setw(12) << rarityName(item->getRarity())
-			<< setw(13) << describeItem(*item)
-			<< item->getPrice() << " gold" << endl;
+	cout << endl << "Who gets the " << item.getName() << "?" << endl;
+	for (const auto& member : team) {
+		bool isFighter = dynamic_cast<Fighter*>(member.get()) != nullptr;
+		if (member->isAlive() && (isFood || isFighter)) {
+			options.push_back(member.get());
+			cout << options.size() << ". " << member->getName() << endl;
+		}
 	}
-	cout << endl;
-	pause();
+	int cancel = options.size() + 1; // the option after the last person
+	cout << cancel << ". Cancel" << endl;
+	cout << "h. How to play" << endl << endl;
+
+	int choice = readNumber(cancel);
+	if (choice == 0) showInstructions();
+	if (choice == 0 || choice == cancel) return nullptr;
+	return options[choice - 1];
+}
+
+// Lets the user buy items until they choose to leave
+// gold is a reference, so spending it here changes the total in main
+void openShop(const vector<unique_ptr<Player>>& team, int& gold) {
+	vector<unique_ptr<Object>> stock = makeStock();
+	vector<string> headings = {"FOOD", "WEAPONS", "ARMOUR"};
+
+	while (true) {
+		cout << CLS;
+		cout << "--- WANDERING SPACE TRADER ---" << endl << endl;
+		cout << "\"Need any supplies?\"" << endl << endl;
+		displayGroup("Your Team", team);
+		cout << "Gold: " << gold << endl;
+
+		int lastSection = -1; // no heading printed yet
+		for (size_t i = 0; i < stock.size(); i++) {
+			// print a heading when a new section starts
+			int section = itemSection(*stock[i]);
+			if (section != lastSection) {
+				cout << endl << headings[section] << endl;
+				lastSection = section;
+			}
+
+			cout << i + 1 << ". " << left << setw(16) << stock[i]->getName()
+				<< setw(12) << rarityName(stock[i]->getRarity())
+				<< setw(18) << describeItem(*stock[i])
+				<< stock[i]->getPrice() << " gold" << endl;
+		}
+		int leave = stock.size() + 1; // the option after the last item
+		cout << endl << leave << ". Leave" << endl;
+		cout << "h. How to play" << endl << endl;
+
+		int choice = readNumber(leave);
+		if (choice == leave) return;
+		if (choice == 0) {
+			showInstructions();
+			continue; // back to the top to redraw the shop
+		}
+
+		int pick = choice - 1; // the list starts at 0, the menu starts at 1
+		int price = stock[pick]->getPrice();
+
+		if (price > gold) {
+			cout << "You can't afford that!" << endl;
+			pause();
+			continue;
+		}
+
+		gold -= price;
+		cout << "You bought: " << stock[pick]->getName() << "!" << endl;
+		stock.erase(stock.begin() + pick); // sold, so take it off the shelf
+		pause();
+	}
 }
 
 int main() {
@@ -546,7 +625,7 @@ int main() {
 			<< " gold. Total: " << gold << endl;
 		pause();
 
-		if (wave < 5) openShop(gold);
+		if (wave < 5) openShop(team,gold);
 	}
 
 	cout << CLS << "The rescue ship has arrived. YOU WIN!" << endl;
