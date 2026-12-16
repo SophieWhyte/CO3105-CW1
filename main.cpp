@@ -272,11 +272,34 @@ Player* chooseTarget(const vector<unique_ptr<Player>>& group) {
 	return options[choice - 1];
 }
 
+// Does one attack and shows how the damage was worked out
 void doAttack(Fighter& attacker, Player& target) {
 	int before = target.getHealth();
 	attacker.attack(target);
-	cout << attacker.getName() << " hits " << target.getName() << " for "
-		<< before - target.getHealth() << " damage!" << endl;
+
+	// same sum as Fighter::attack: power + weapon - armour
+	int damage = attacker.getAttackingPower();
+	string workings = to_string(damage);
+
+	const Weapon* weapon = attacker.getWeapon();
+	if (weapon != nullptr) {
+		damage += weapon->getValue();
+		workings += " + " + to_string(weapon->getValue()) + " " + weapon->getName();
+	}
+
+	const Armour* armour = target.getArmour();
+	if (armour != nullptr) {
+		damage -= armour->getValue();
+		workings += " - " + to_string(armour->getValue()) + " blocked by " + armour->getName();
+	}
+	if (damage < 0) damage = 0;
+
+	cout << attacker.getName() << " hits " << target.getName() << " for " << damage << " damage!";
+	// only show the workings if a weapon or armour changed the damage
+	if (weapon != nullptr || armour != nullptr) cout << " (" << workings << ")";
+	cout << endl;
+
+	cout << "   " << target.getName() << ": " << before << " HP -> " << target.getHealth() << " HP" << endl;
 	if (!target.isAlive()) {
 		cout << target.getName() << " has died!" << endl;
 	}
@@ -522,16 +545,16 @@ vector<unique_ptr<Object>> makeStock() {
 	return grouped;
 }
 
-// Asks who should get an item. Only Fighters can have weapons and armour
+// Asks who should get an item. Only Fighters can have weapons
 // Returns nullptr if the user cancels
 Player* chooseOwner(const vector<unique_ptr<Player>>& team, const Object& item) {
-	bool isFood = itemSection(item) == 0;
+	bool isWeapon = itemSection(item) == 1;
 	vector<Player*> options;
 
 	cout << endl << "Who gets the " << item.getName() << "?" << endl;
 	for (const auto& member : team) {
 		bool isFighter = dynamic_cast<Fighter*>(member.get()) != nullptr;
-		if (member->isAlive() && (isFood || isFighter)) {
+		if (member->isAlive() && (isFighter || !isWeapon)) {
 			options.push_back(member.get());
 			cout << options.size() << ". " << member->getName() << endl;
 		}
@@ -593,9 +616,32 @@ void openShop(const vector<unique_ptr<Player>>& team, int& gold) {
 			continue;
 		}
 
+		Player* owner = chooseOwner(team, *stock[pick]);
+		if (owner == nullptr) continue; // cancelled, so nothing is spent
+
+				string name = stock[pick]->getName();
+		bool isFood = itemSection(*stock[pick]) == 0;
+		int before = owner->getHealth();
+
+		// don't waste food on someone at full health
+		if (isFood && before == owner->getMaxHealth()) {
+			cout << owner->getName() << " is already at full health!" << endl;
+			pause();
+			continue;
+		}
+
 		gold -= price;
-		cout << "You bought: " << stock[pick]->getName() << "!" << endl;
-		stock.erase(stock.begin() + pick); // sold, so take it off the shelf
+		owner->pickup(std::move(stock[pick]));
+		owner->use(name); // eats food, or equips a weapon or armour
+		stock.erase(stock.begin() + pick); // sold, so remove the empty slot
+
+		if (isFood) {
+			cout << owner->getName() << " ate the " << name << " and got back "
+				<< owner->getHealth() - before << " HP." << endl;
+		}
+		else {
+			cout << owner->getName() << " equipped: " << name << endl;
+		}
 		pause();
 	}
 }
