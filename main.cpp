@@ -138,10 +138,10 @@ void displayGroup(const string& title, const vector<unique_ptr<Player>>& group) 
 
 // ------------------ battle wave ------------------------
 
-// True if at least one member of the group is alive
-bool anyAlive(const vector<unique_ptr<Player>>& group) {
+// True if the group still has a living Fighter. Healers can't win alone
+bool canFight(const vector<unique_ptr<Player>>& group) {
 	for (const auto& member : group) {
-		if (member->isAlive()) return true;
+		if (member->isAlive() && dynamic_cast<Fighter*>(member.get()) != nullptr) return true;
 	}
 	return false;
 }
@@ -259,19 +259,16 @@ void alienTurn(vector<unique_ptr<Player>>& aliens, vector<unique_ptr<Player>>& t
 	}
 }
 
-// Runs one battle. Returns true if the team wins, false if they all die
-// show everyone > your turn > won? > aliens' turn > lost?
+
+// Runs one battle. A side loses when it has no Fighters left
+// your turn > won? > aliens' turn > lost?
 bool battle(vector<unique_ptr<Player>>& team, vector<unique_ptr<Player>>& aliens) {
 	while (true) {
-		cout << CLS;
-		displayGroup("Your Team", team);
-		displayGroup("Aliens", aliens);
-
 		teamTurn(team, aliens);
-		if (!anyAlive(aliens)) return true;
+		if (!canFight(aliens)) return true;
 
 		alienTurn(aliens, team);
-		if (!anyAlive(team)) return false;
+		if (!canFight(team)) return false;
 
 		pause();
 	}
