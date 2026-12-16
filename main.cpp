@@ -150,7 +150,7 @@ void displayGroup(const string& title, const vector<unique_ptr<Player>>& group) 
 
 			cout << "Damage " << damage;
 			if (weapon != nullptr) {
-				cout << " (" << weapon->getName() << " +" << weapon->getValue() << ")";
+				cout << " (" << weapon->getName() << " +" << weapon->getValue() << ", " << rarityName(weapon->getRarity()) << ")";
 			}
 		}
 		else if (healer != nullptr) {
@@ -159,7 +159,7 @@ void displayGroup(const string& title, const vector<unique_ptr<Player>>& group) 
 
 		const Armour* armour = member->getArmour();
 		if (armour != nullptr) {
-			cout << "  Blocks " << armour->getValue() << " (" << armour->getName() << ")";
+			cout << "  Blocks " << armour->getValue() << " (" << armour->getName() << ", " << rarityName(armour->getRarity()) << ")";
 		}
 		cout << endl;
 	}
@@ -399,13 +399,125 @@ bool battle(vector<unique_ptr<Player>>& team, vector<unique_ptr<Player>>& aliens
 }
 
 // ------------------ shop intervals ------------------------
+// Every item in the game: name, value, rarity, price
+vector<unique_ptr<Object>> makeAllItems() {
+	vector<unique_ptr<Object>> items;
+
+	// Food (value = health restored)
+	items.push_back(make_unique<Food>("Space noodles", 15, Rarity::Common, 8));
+	items.push_back(make_unique<Food>("Ration pack", 20, Rarity::Common, 10));
+	items.push_back(make_unique<Food>("Protein bar", 25, Rarity::Common, 12));
+	items.push_back(make_unique<Food>("Moon cheese", 30, Rarity::Rare, 17));
+	items.push_back(make_unique<Food>("Nutrient gel", 35, Rarity::Rare, 20));
+	items.push_back(make_unique<Food>("Hot meal pod", 40, Rarity::Rare, 23));
+	items.push_back(make_unique<Food>("Alien Star fruit", 50, Rarity::Epic, 34));
+	items.push_back(make_unique<Food>("Stim shot", 60, Rarity::Epic, 40));
+	items.push_back(make_unique<Food>("Star stew", 70, Rarity::Epic, 46));
+	items.push_back(make_unique<Food>("Cosmic cake", 90, Rarity::Legendary, 54));
+	items.push_back(make_unique<Food>("Nano serum", 100, Rarity::Legendary, 60));
+	items.push_back(make_unique<Food>("Elixir of life", 120, Rarity::Legendary, 72));
+
+	// Weapons (value = extra damage)
+	items.push_back(make_unique<Weapon>("Wrench", 4, Rarity::Common, 12));
+	items.push_back(make_unique<Weapon>("Laser pistol", 5, Rarity::Common, 15));
+	items.push_back(make_unique<Weapon>("Stun baton", 6, Rarity::Common, 18));
+	items.push_back(make_unique<Weapon>("Shock blaster", 10, Rarity::Rare, 30));
+	items.push_back(make_unique<Weapon>("Plasma rifle", 12, Rarity::Rare, 35));
+	items.push_back(make_unique<Weapon>("Laser sword", 14, Rarity::Rare, 40));
+	items.push_back(make_unique<Weapon>("Rocket launcher", 18, Rarity::Epic, 54));
+	items.push_back(make_unique<Weapon>("Ion cannon", 20, Rarity::Epic, 60));
+	items.push_back(make_unique<Weapon>("Gravity hammer", 22, Rarity::Epic, 66));
+	items.push_back(make_unique<Weapon>("Supernova rifle", 28, Rarity::Legendary, 84));
+	items.push_back(make_unique<Weapon>("Black hole gun", 30, Rarity::Legendary, 90));
+	items.push_back(make_unique<Weapon>("Antimatter ray", 34, Rarity::Legendary, 100));
+
+	// Armour (value = damage blocked)
+	items.push_back(make_unique<Armour>("Padded jacket", 2, Rarity::Common, 10));
+	items.push_back(make_unique<Armour>("Space suit", 3, Rarity::Common, 15));
+	items.push_back(make_unique<Armour>("Riot helmet", 4, Rarity::Common, 20));
+	items.push_back(make_unique<Armour>("Titanium vest", 5, Rarity::Rare, 30));
+	items.push_back(make_unique<Armour>("Energy shield", 6, Rarity::Rare, 35));
+	items.push_back(make_unique<Armour>("Hazard suit", 7, Rarity::Rare, 40));
+	items.push_back(make_unique<Armour>("Plasma shield", 9, Rarity::Epic, 54));
+	items.push_back(make_unique<Armour>("Exo-suit", 10, Rarity::Epic, 60));
+	items.push_back(make_unique<Armour>("Mech armour", 11, Rarity::Epic, 66));
+	items.push_back(make_unique<Armour>("Neutron plate", 14, Rarity::Legendary, 84));
+	items.push_back(make_unique<Armour>("Void armour", 15, Rarity::Legendary, 90));
+	items.push_back(make_unique<Armour>("Quantum shield", 16, Rarity::Legendary, 96));
+
+	return items;
+}
+
+// Says what an item does, e.g. "Heals 20"
+string describeItem(const Object& item) {
+	string value = to_string(item.getValue());
+
+	if (dynamic_cast<const Food*>(&item) != nullptr) return "Heals " + value;
+	if (dynamic_cast<const Weapon*>(&item) != nullptr) return "+" + value + " damage";
+	return "Blocks " + value;
+}
+
+// Picks a rarity at random. Common is most likely, Legendary least
+Rarity rollRarity() {
+	int roll = rand() % 100; // 0 to 99
+	if (roll < 50) return Rarity::Common; // 50%
+	if (roll < 80) return Rarity::Rare;   // 30%
+	if (roll < 95) return Rarity::Epic;   // 15%
+	return Rarity::Legendary;             // 5%
+}
+
+// Rolls a rarity, then takes a random item of that rarity out of the list
+unique_ptr<Object> takeItem(vector<unique_ptr<Object>>& items, bool foodOnly) {
+	while (true) {
+		Rarity rarity = rollRarity();
+
+		// positions of the items we could pick
+		vector<int> matches;
+		for (size_t i = 0; i < items.size(); i++) {
+			bool isFood = dynamic_cast<Food*>(items[i].get()) != nullptr;
+			if (items[i]->getRarity() == rarity && (isFood || !foodOnly)) {
+				matches.push_back(i);
+			}
+		}
+
+		// if nothing matched, go round again with a new rarity
+		if (!matches.empty()) {
+			int pick = matches[rand() % matches.size()];
+			unique_ptr<Object> item = std::move(items[pick]);
+			items.erase(items.begin() + pick); // remove the empty slot
+			return item;
+		}
+	}
+}
+
+// Picks 4 different items for one shop visit. The first is always food
+vector<unique_ptr<Object>> makeStock() {
+	vector<unique_ptr<Object>> allItems = makeAllItems();
+	vector<unique_ptr<Object>> stock;
+
+	stock.push_back(takeItem(allItems, true));
+	while (stock.size() < 4) {
+		stock.push_back(takeItem(allItems, false));
+	}
+	return stock;
+}
 
 void openShop(int gold) {
+	vector<unique_ptr<Object>> stock = makeStock();
+
 	cout << CLS;
 	cout << "--- WANDERING SPACE TRADER ---" << endl << endl;
 	cout << "A trader's ship docks alongside yours." << endl;
 	cout << "\"Need any supplies?\"" << endl << endl;
 	cout << "Gold: " << gold << endl << endl;
+
+	for (const auto& item : stock) {
+		cout << left << setw(16) << item->getName()
+			<< setw(12) << rarityName(item->getRarity())
+			<< setw(13) << describeItem(*item)
+			<< item->getPrice() << " gold" << endl;
+	}
+	cout << endl;
 	pause();
 }
 

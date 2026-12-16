@@ -11,13 +11,21 @@ using namespace std;
 
 class Player; // forward declaration so that Object can refer to Player
 
+// -------------------- Rarity enum ----------------------
+//added enum class for rarity of items
+//It has four possible values: Common, Rare, Epic, and Legendary.
+//These value affect how often an item appears in the shop.
+enum class Rarity { Common, Rare, Epic, Legendary };
+
+string rarityName(Rarity rarity);
+
 // ------------------ Object and its subclasses -------------------
 
 class Object {
 public:
 
 	// Constructor, specifying the name and the value of an object
-	Object(const string& name, int value);
+	Object(const string& name, int value, Rarity rarity = Rarity::Common, int price = 0);
 
 	// Destructor find
 	virtual ~Object();
@@ -27,6 +35,12 @@ public:
 
 	// Return the value of the object
 	int getValue() const;
+
+	// Return how rare the object is
+	Rarity getRarity() const;
+
+	// Return how much gold the object costs in the shop
+	int getPrice() const;
 
 	// Return a string giving details of the object
 	virtual string print() const = 0;
@@ -43,7 +57,8 @@ public:
 protected:
 	string name_;
 	int value_;
-	
+	Rarity rarity_;
+	int price_;
 
 
 // Overloaded output stream redirection operator, printing the object to
@@ -58,7 +73,8 @@ friend std::ostream& operator<<(std::ostream& os, const Object& o);
 class Food : public Object {
 public:
 	// Constructor
-	Food(const string& name, int value);
+	//Rarity and price are optional, so the tests' two-value version still works
+	Food(const string& name, int value, Rarity rarity = Rarity::Common, int price = 0);
 
 	// Destructor
 	~Food();
@@ -78,7 +94,8 @@ public:
 class Weapon : public Object {
 public:
 	// Constructor
-	Weapon(const string& name, int value);
+	//Rarity and price are optional, so the tests' two-value version still works
+	Weapon(const string& name, int value, Rarity rarity = Rarity::Common, int price = 0);
 
 	// Destructor
 	~Weapon();
@@ -96,7 +113,8 @@ public:
 class Armour : public Object {
 public:
 	// Constructor
-	Armour(const string& name, int value);
+	//Rarity and price are optional, so the tests' two-value version still works
+	Armour(const string& name, int value, Rarity rarity = Rarity::Common, int price = 0);
 
 	// Destructor
 	~Armour();

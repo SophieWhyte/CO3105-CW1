@@ -4,16 +4,26 @@
 #include <stdexcept>
 using namespace std;
 
+// -------------------- Rarity enum ----------------------
+
+string rarityName(Rarity rarity) {
+	if (rarity == Rarity::Common) return "Common";
+	if (rarity == Rarity::Rare) return "Rare";
+	if (rarity == Rarity::Epic) return "Epic";
+	return "Legendary";
+}
+
 // -------------------- Object class ----------------------
 
-Object::Object(const string& name, int value) {
+Object::Object(const string& name, int value, Rarity rarity, int price) {
 	// An object must have a positive value
 	if (value <= 0) {
 		throw std::invalid_argument("Object value must be positive.");
 	}
 	name_ = name;
 	value_ = value;
-
+	rarity_ = rarity;
+	price_ = price;
 }
 
 Object::~Object() {
@@ -28,6 +38,14 @@ int Object::getValue() const {
 	return value_;
 }
 
+Rarity Object::getRarity() const {
+	return rarity_;
+}
+
+int Object::getPrice() const {
+	return price_;
+}
+
 std::ostream& operator<<(std::ostream& os, const Object& o) {
 	  return os << o.print();
 }
@@ -35,8 +53,7 @@ std::ostream& operator<<(std::ostream& os, const Object& o) {
 bool Object::consume() {return false;}
 
 // ------------------- Food class ----------------------
-
-Food::Food(const string& name, int value) : Object(name, value) {}
+Food::Food(const string& name, int value, Rarity rarity, int price) : Object(name, value, rarity, price) {}
 
 Food::~Food() {
 	// unique_ptr handles the inventory
@@ -56,9 +73,7 @@ void Food::use(Player& player) {
 bool Food::consume() {return true;}
 
 // ------------------- Weapon class ----------------------
-
-Weapon::Weapon(const string& name, int value) : Object(name, value){}
-
+Weapon::Weapon(const string& name, int value, Rarity rarity, int price) : Object(name, value, rarity, price) {}
 Weapon::~Weapon() {
 	// unique_ptr handles the inventory
 }
@@ -78,8 +93,7 @@ void Weapon::use(Player& player) {
 
 
 // ------------------- Armour class ----------------------
-
-Armour::Armour(const string& name, int value) : Object(name, value) {}
+Armour::Armour(const string& name, int value, Rarity rarity, int price) : Object(name, value, rarity, price) {}
 
 Armour::~Armour() {
 	// unique_ptr handles the inventory
