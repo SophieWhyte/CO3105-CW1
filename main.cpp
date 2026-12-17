@@ -585,26 +585,46 @@ void openShop(const vector<unique_ptr<Player>>& team, int& gold) {
 		bool isFood = itemSection(*stock[pick]) == 0;
 		int before = owner->getHealth();
 
+        /*
 		// don't waste food on someone at full health
 		if (isFood && before == owner->getMaxHealth()) {
 			cout << owner->getName() << " is already at full health!" << endl;
 			pause();
 			continue;
 		}
+		*/
 
 		gold -= price;
 		owner->pickup(std::move(stock[pick]));
-		owner->use(name); // eats food, or equips a weapon or armour
-		stock.erase(stock.begin() + pick); // sold, so remove the empty slot
-
-		if (isFood) {
+		
+		if (isFood && before == owner->getMaxHealth()) {
+			
+			cout << owner->getName() << " is already at full health! Item added to inventory." << endl;
+		    pause();
+			
+		}
+		else{
+		    
+		    // eats food, or equips a weapon or armour
+		    owner->use(name);
+		    
+		    if (isFood) {
 			cout << owner->getName() << " ate the " << name << " and got back "
 				<< owner->getHealth() - before << " HP." << endl;
+    		}
+    		else {
+    			cout << owner->getName() << " equipped: " << name << endl;
+    		}
+    		pause();
+			
 		}
-		else {
-			cout << owner->getName() << " equipped: " << name << endl;
-		}
-		pause();
+		
+		 
+		
+		
+		stock.erase(stock.begin() + pick); // sold, so remove the empty slot
+		
+		
 	}
 }
 
