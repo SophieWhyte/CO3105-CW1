@@ -628,6 +628,66 @@ void openShop(const vector<unique_ptr<Player>>& team, int& gold) {
 	}
 }
 
+
+void openInv(Player& player){
+    while (true){
+        
+        cout << CLS;
+        cout << "--- " << player.getName() << "'s inventory ---" << endl << endl;
+        
+        
+        
+        vector<unique_ptr<Object>>& playerInv = player.getInvItems();
+        
+        if (playerInv.empty()){
+            cout << player.getName() << "'s inventory is empty";
+            pause();
+            return;
+        }
+        
+        cout << "Choose an item to use" << endl << endl;
+        
+        int counter = 1;
+        
+        for (auto& obj : playerInv){
+	    
+    	    cout << to_string(counter) << " ";
+    	    cout << obj->print() << endl;
+    	    counter ++;
+	    }
+	    
+	    int itemChoice;
+	    int leave = playerInv.size() + 1;
+        cout << endl << leave << ". Leave" << endl;
+        cout << endl;
+	    
+	    
+	    itemChoice = readNumber(leave);
+	    
+	    if (itemChoice == leave){
+	        return;
+	    }
+	    
+	    int itemPick = itemChoice -1;
+	    
+	    
+	    if (player.use(playerInv[itemPick]->getName())){
+	        cout << "Item used";
+	        pause();
+	        return;
+	    }
+	    else{
+	        cout << "Item couldn't be used";
+	        pause();
+	        continue;
+	    }
+
+
+    }
+}
+
+
+
 int main() {
 	srand(time(0));
 
