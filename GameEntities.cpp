@@ -228,7 +228,7 @@ bool Player::use(const string& name, Player& player) {
 	//call the object.use() function on the object in the players inventory.
 	
 	//get the players inventory
-	//search the inv for the food. possibly matching the address of unique_ptr?
+	//search the inv for the food. possibly matching the name of unique_ptr?
 	//call object.use(player)
 
 	if (!isAlive()) {

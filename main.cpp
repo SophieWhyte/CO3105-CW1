@@ -147,8 +147,12 @@ int main() {
 		cout << CLS << "Wave " << wave << " cleared! You earned " << reward
 			<< " gold. Total: " << gold << endl;
 		GameLogic::pause();
+		
+		if (wave < 5){
+		    Shop shop(allItems);
+		    Shop::openShop(shop, team, gold);
+		}
 
-		//if (wave < 5) openShop(team,gold);
 	}
 
 	cout << CLS << "The rescue ship has arrived. YOU WIN!" << endl;

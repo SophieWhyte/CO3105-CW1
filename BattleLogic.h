@@ -42,11 +42,6 @@ vector<unique_ptr<Player>>& getAliens();
 // Lists the living members of a group and lets the user pick one
 Player* chooseTarget(const vector<unique_ptr<Player>>& group);
 
-// Does one attack and shows how the damage was worked out
-//void doAttack(Fighter& attacker, Player& target);
-
-//void doHeal(Healer& healer, Player& target);
-
 // The living member who has lost the most health, or nullptr if nobody is hurt
 Player* findMostHurt(const vector<unique_ptr<Player>>& group);
 

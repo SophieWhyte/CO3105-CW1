@@ -61,7 +61,6 @@ Player* BattleLogic::chooseTarget(const vector<unique_ptr<Player>>& group) {
 }
 
 
-
 // The living member who has lost the most health, or nullptr if nobody is hurt
 Player* BattleLogic::findMostHurt(const vector<unique_ptr<Player>>& group) {
 	Player* mostHurt = nullptr;
@@ -86,7 +85,6 @@ void BattleLogic::teamTurn() {
 		if (!member->isAlive()) continue;
 		if (!canFight(aliens)) return; // already won
 
-        //call the doAction function on the member in the team
 
         member->doAction(*this);
 
@@ -121,8 +119,14 @@ void BattleLogic::alienTurn() {
 		
         alien->npcAction(*this);
         
+       
 	}
 }
+
+
+
+
+
 
 
 

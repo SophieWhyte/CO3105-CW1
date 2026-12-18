@@ -117,7 +117,6 @@ void GameLogic::displayGroup(const string& title, const vector<unique_ptr<Player
 		
 		member->printStats();
 		
-		
 	}
 	cout << endl;
 }

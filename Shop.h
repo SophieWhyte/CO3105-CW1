@@ -23,18 +23,7 @@ public:
 
     Shop(vector<unique_ptr<Object>>& allItems);
     ~Shop();
-    //when making a shop, it should roll items on initialise
 
-    /*
-    
-    vector<unique_ptr<Object>>& getShopItems();
-    
-    void setShopItems(vector<unique_ptr<Object>>);
-    
-    void addItem(unique_ptr<Object>);
-    
-    void visitShop(Player& p);
-    */
 
     vector<unique_ptr<Object>>& getStock();
 
