@@ -10,6 +10,7 @@ using std::unique_ptr;
 using namespace std;
 
 class Player; // forward declaration so that Object can refer to Player
+class BattleLogic;
 
 // -------------------- Rarity enum ----------------------
 //added enum class for rarity of items
@@ -48,11 +49,12 @@ public:
 	// Use this object on the given player
 	virtual void use(Player& player) = 0;
 	
-	virtual bool consume();
-	
-
 	// Add any member functions if needed
-
+	
+	virtual int getShopSection() = 0;
+	
+    virtual bool consume();
+    
 	// Add any protected/private member variables if needed
 protected:
 	string name_;
@@ -84,6 +86,8 @@ public:
 	
 	void use(Player& player) override;
 	
+	int getShopSection() override;
+	
 	bool consume() override;
 
 	// Add any protected/private member variables if needed
@@ -105,6 +109,7 @@ public:
 	
 	void use(Player& player) override;
 	
+	int getShopSection() override;
 
 	// Add any protected/private member variables if needed
 
@@ -123,6 +128,8 @@ public:
 	string print() const override;
 	
 	void use(Player& player) override;
+	
+	int getShopSection() override;
 
 
 	// Add any protected/private member variables if needed
@@ -171,9 +178,21 @@ public:
 	bool use(const string& name, Player& player);
 	bool use(const string& name);
 
+	virtual void doAction(BattleLogic& battle) = 0;
+	
+	//im going to set this default to true, since it makes sense that most player types have 
+	//some way to attack. it will be overridden by those that cant, such as healers
+	virtual bool canAttack();
+	
+	virtual void npcAction(BattleLogic& battle) = 0;
+	
+	virtual void printStats() = 0;
+
 	
 	void setWeapon(Weapon *weapon);
 	void setArmour(Armour *armour);
+	
+	vector<unique_ptr<Object>>& getInvItems();
 
 	// Return the armour currently in use by this player, or nullptr if none
 	const Armour* getArmour() const;
@@ -216,6 +235,15 @@ public:
 	// Add any other functions if needed
 	string print() const override;
 
+	int calculateDamage(Player& other);
+
+	void doAction(BattleLogic& battle) override;
+	
+	void npcAction(BattleLogic& battle) override;
+	
+	void printStats() override;
+	
+
 	// Add any protected/private member variables if needed
 
 private:
@@ -240,6 +268,16 @@ public:
 
 	// Add any other functions if needed
 	string print() const override;
+	
+	int calculateHealing(Player& other);
+
+	void doAction(BattleLogic& battle) override;
+	
+	void npcAction(BattleLogic& battle) override;
+	
+	virtual bool canAttack();
+	
+	void printStats() override;
 
 	// Add any protected/private member variables if needed
 private:

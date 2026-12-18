@@ -1,4 +1,6 @@
 #include "GameEntities.h"
+#include "BattleLogic.h"
+#include "GameLogic.h"
 #include <algorithm>
 #include <vector>
 #include <stdexcept>
@@ -70,6 +72,10 @@ void Food::use(Player& player) {
     player.setHealth(player.getHealth() + getValue());
 }
 
+int Food::getShopSection() {
+    return 0;
+}
+
 bool Food::consume() {return true;}
 
 // ------------------- Weapon class ----------------------
@@ -88,6 +94,10 @@ string Weapon::print() const {
 void Weapon::use(Player& player) {
     player.setWeapon(this);
 
+}
+
+int Weapon::getShopSection() {
+    return 1;
 }
 
 
@@ -116,6 +126,10 @@ const Armour* Player::getArmour() const {
 
 const Weapon* Player::getWeapon() const {
 	return weaponInUse_;
+}
+
+int Armour::getShopSection() {
+    return 2;
 }
 
 // ------------------- Player class ----------------------
@@ -179,6 +193,14 @@ string Player::getInventory() const {
 	}
 	return output;
 }
+
+vector<unique_ptr<Object>>& Player::getInvItems(){
+    return inventory_;
+}
+
+
+
+
 
 std::ostream& operator<<(std::ostream& os, const Player& p) {
     return os << p.print();
@@ -244,6 +266,9 @@ void Player::setArmour(Armour *armour){
     armourInUse_ = armour;
 }
 
+bool Player::canAttack(){return true;}
+
+
 // ------------------- Fighter class ----------------------
 
 Fighter::Fighter(const string& name, int maxHealth, int attackingPower): Player(name, maxHealth) {
@@ -270,22 +295,41 @@ void Fighter::attack(Player& other) {
 	if (!isAlive()) {
 	    throw std::logic_error("Your player, "+ name_ +" is dead");
 	}
-	
-	int damage = attackingPower_;
-	if (weaponInUse_ != nullptr) {
-		damage += weaponInUse_->getValue();
-	}
-	if (other.getArmour() != nullptr) {
-    damage -= other.getArmour()->getValue();
-	}
-	if (damage < 0){
-	    damage = 0;
-	}
-	
+
+	int damage = calculateDamage(other);
+
+
 	// setHealth stops this going below 0
-	other.setHealth(other.getHealth() - damage);
+    other.setHealth(other.getHealth() - damage);
 
 }
+
+int Fighter::calculateDamage(Player& other){
+
+	int damage = getAttackingPower();
+
+    const Weapon* weaponInUse = getWeapon();
+    if (weaponInUse != nullptr) {
+        damage += weaponInUse->getValue();
+    }
+
+    const Armour* armour = other.getArmour();
+    if (armour != nullptr) {
+        damage -= armour->getValue();
+    }
+
+    if (damage < 0) {
+		damage = 0;
+	}
+
+	if (damage > other.getHealth()) {
+        damage = other.getHealth();
+    }
+	
+	return damage;
+
+}
+
 string Fighter::print() const {
 	string output = "Name: " + name_ + "\nType: Fighter \nHealth: ";
 	output += std::to_string(health_) +"/" + std::to_string(maxHealth_);
@@ -302,6 +346,73 @@ string Fighter::print() const {
 	}
 
 	return output;
+}
+
+void Fighter::doAction(BattleLogic& battle) {
+
+	vector<unique_ptr<Player>>& playerTeam = battle.getPlayers();
+	vector<unique_ptr<Player>>& alienTeam = battle.getAliens();
+
+	Player* target = nullptr;
+	while (target == nullptr) {
+		cout << CLS;
+		GameLogic::displayGroup("Your Team", playerTeam);
+		GameLogic::displayGroup("Aliens", alienTeam);
+
+		
+		cout << name_ << ": who do you want to attack?" << endl;
+		target = battle.chooseTarget(alienTeam);
+	}
+
+
+	int damage = calculateDamage(*target);
+
+	attack(*target);
+
+	cout << getName() << " attacks " << target->getName()
+		<< " for " << damage << " damage!" << endl;
+
+
+}
+
+
+void Fighter::npcAction(BattleLogic& battle){
+    
+    vector<unique_ptr<Player>>& playerTeam = battle.getPlayers();
+    
+    Player* target = battle.pickRandom(playerTeam);
+    
+    int damage = calculateDamage(*target);
+    attack(*target);
+
+    cout << getName() << " attacks " << target->getName()
+    << " for " << damage << " damage!" << endl;
+    
+    
+    
+    
+}
+
+void Fighter::printStats() {
+    int damage = getAttackingPower();
+	const Weapon* weapon = getWeapon();
+	if (weapon != nullptr) {
+	    damage += weapon->getValue();
+	    
+	}
+
+	cout << "Damage " << damage;
+	if (weapon != nullptr) {
+		cout << " (" << weapon->getName() << " +" 
+		<< weapon->getValue() << ", " << rarityName(weapon->getRarity()) << ")";
+	}
+	
+	const Armour* armour = getArmour();
+	if (armour != nullptr) {
+		cout << "  Blocks " << armour->getValue() << " (" << armour->getName() << ", " << rarityName(armour->getRarity()) << ")";
+	}
+	cout << endl;
+    
 }
 
 // ------------------- Healer class ----------------------
@@ -332,9 +443,29 @@ void Healer::heal(Player& other) {
 		throw std::logic_error(other.getName() + " is already dead and cannot be healed.");
 	}
 	// setHealth caps this at max health
-	other.setHealth(other.getHealth() + healingPower_);
+
+	int healing = calculateHealing(other);
+
+	other.setHealth(other.getHealth() + healing);
+
+
+	
 
 }
+
+int Healer::calculateHealing(Player& other){
+
+
+	int healing = getHealingPower();
+
+	if (other.getHealth() + healing > other.getMaxHealth()){
+		healing = other.getMaxHealth() - other.getHealth();
+	}
+
+	return healing;
+
+}
+
 string Healer::print() const {
 	string output = "Name: " + name_ + "\nType: Healer \nHealth: ";
 	output += std::to_string(health_) +"/" + std::to_string(maxHealth_);
@@ -346,3 +477,79 @@ string Healer::print() const {
 
 	return output;
 }
+
+
+void Healer::doAction(BattleLogic& battle) {
+
+	vector<unique_ptr<Player>>& playerTeam = battle.getPlayers();
+	vector<unique_ptr<Player>>& alienTeam = battle.getAliens();
+	
+	
+	if (battle.findMostHurt(playerTeam) == nullptr) {
+			cout << CLS;
+			GameLogic::displayGroup("Your Team", playerTeam);
+			GameLogic::displayGroup("Aliens", alienTeam);
+			cout << "Nobody's hurt, so " << getName() << " takes a break." << endl;
+			return;
+	}
+
+	Player* target = nullptr;
+	while (target == nullptr) {
+		cout << CLS;
+		GameLogic::displayGroup("Your Team", playerTeam);
+		GameLogic::displayGroup("Aliens", alienTeam);
+
+		
+		cout << getName() << ": who do you want to heal?" << endl;
+		target = battle.chooseTarget(playerTeam);
+
+		// don't waste the turn on someone at full health
+		if (target != nullptr && target->getHealth() == target->getMaxHealth()) {
+			cout << target->getName() << " is already at full health!" << endl;
+			GameLogic::pause();
+			target = nullptr;
+		}
+		
+	}
+
+
+	int healing = calculateHealing(*target);
+
+	heal(*target);
+
+	cout << getName() << " heals " << target->getName() << " for "
+		<< healing << " health." << endl;
+	
+}
+
+void Healer::npcAction(BattleLogic& battle){
+    
+    vector<unique_ptr<Player>>& alienTeam = battle.getAliens();
+    
+    Player* target = battle.findMostHurt(alienTeam);
+    
+    int healing = calculateHealing(*target);
+
+	heal(*target);
+
+	cout << getName() << " heals " << target->getName() << " for "
+		<< healing << " health." << endl;
+    
+}
+
+bool Healer::canAttack(){return false;}
+
+void Healer::printStats() {
+    
+    cout << "Heals " << getHealingPower();
+	
+	const Armour* armour = getArmour();
+	if (armour != nullptr) {
+		cout << "  Blocks " << armour->getValue() << " (" << armour->getName() << ", " << rarityName(armour->getRarity()) << ")";
+	}
+	cout << endl;
+    
+}
+
+
+
